@@ -67,6 +67,15 @@
     <ClCompile Include="lecture\GLTexture.cpp" />
     <ClCompile Include="lecture\math3d.cpp" />
     <ClCompile Include="lecture\Model_3DS.cpp" />
+    <ClCompile Include="KrabDetails.cpp" />
+    <ClCompile Include="KrustyKrabFacade.cpp" />
+    <ClCompile Include="KrustyKrabInterior.cpp" />
+    <ClCompile Include="KrustyKrabKitchen.cpp" />
+    <ClCompile Include="KrabCollision.cpp" />
+    <ClCompile Include="KrustyKrabInteraction.cpp" />
+    <ClCompile Include="KrustyKrab.cpp" />
+    <ClCompile Include="KrustyKrabExterior.cpp" />
+    <ClCompile Include="KrabGeometry.cpp" />
     <ClCompile Include="Lot.cpp" />
     <ClCompile Include="Road.cpp" />
     <ClCompile Include="Scene.cpp" />
@@ -84,6 +93,11 @@
     <ClInclude Include="lecture\gltexture.h" />
     <ClInclude Include="lecture\math3d.h" />
     <ClInclude Include="lecture\Model_3DS.h" />
+    <ClInclude Include="KrabDetails.h" />
+    <ClInclude Include="KrabCollision.h" />
+    <ClInclude Include="KrabConfig.h" />
+    <ClInclude Include="KrabGeometry.h" />
+    <ClInclude Include="KrustyKrab.h" />
     <ClInclude Include="Lot.h" />
     <ClInclude Include="Road.h" />
     <ClInclude Include="Scene.h" />

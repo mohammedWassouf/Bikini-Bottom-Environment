@@ -1,6 +1,7 @@
 #include "Common.h"
 #include "Scene.h"
 #include "WorldConfig.h"
+#include "KrabCollision.h"
 
 Scene::Scene()
 {
@@ -22,7 +23,12 @@ void Scene::Init()
 
 void Scene::Update(float dt, const Input& input)
 {
+	// Preserve the existing movement; filter only collisions with the restaurant.
+	float oldX = camera.x, oldY = camera.y, oldZ = camera.z;
 	camera.Update(input, dt);
+	Lot* restaurantLot = town.Find(LotName::KrustyKrab);
+	if (restaurantLot != NULL)
+		krustyKrab.Update(dt, input, *restaurantLot, camera, oldX, oldY, oldZ);
 	water.Update(dt);
 
 	if (input.WasPressed('P')) showPortZone = !showPortZone;
@@ -62,6 +68,17 @@ void Scene::Draw()
 	DrawBuildings();
 	DrawProps();
 
+	// Draw glass after every opaque object, with depth testing still enabled.
+	Lot* restaurantLot = town.Find(LotName::KrustyKrab);
+	if (restaurantLot != NULL)
+	{
+		KrabCollision::Point local = KrabCollision::WorldToLocal(*restaurantLot,
+			KrabCollision::Point(camera.x, camera.y, camera.z));
+		restaurantLot->BeginLocalSpace();
+		krustyKrab.DrawTransparent(local.x, local.y, local.z);
+		restaurantLot->EndLocalSpace();
+	}
+
 	glFlush();
 }
 
@@ -86,6 +103,15 @@ void Scene::DrawBuildings()
 	//     lot->BeginLocalSpace();            // (0,0,0) = middle of the plot, +Z = towards the road
 	//         pineapple.Draw();
 	//     lot->EndLocalSpace();
+
+	// Krusty Krab: reuse the existing reserved plot and its rotation.
+	Lot* restaurantLot = town.Find(LotName::KrustyKrab);
+	if (restaurantLot != NULL)
+	{
+		restaurantLot->BeginLocalSpace();
+		krustyKrab.DrawOpaque(textures, restaurantLot->depth, restaurantLot->walkwayWidth);
+		restaurantLot->EndLocalSpace();
+	}
 }
 
 // Anything that is not a building: rocks, sea flowers, jellyfish, characters...

@@ -20,6 +20,7 @@
 #include "Road.h"
 #include "Lot.h"
 #include "Textures.h"
+#include "KrustyKrab.h"
 
 class Scene
 {
@@ -46,6 +47,9 @@ private:
 	RoadNetwork    roads;
 	TownLayout     town;
 	TextureLibrary textures;
+
+	// Restaurant - stage 1: local scaffold.
+	KrustyKrab     krustyKrab;
 
 	// ----- debug switch -----
 	bool showPortZone;							// P key: orange area reserved for the sea port

@@ -1,0 +1,17 @@
+# Build results
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+
+# Visual Studio cache and user files
+*.suo
+*.user
+*.sdf
+*.opensdf
+ipch/
+*.obj
+*.pch
+*.pdb
+*.ilk
+*.exe
