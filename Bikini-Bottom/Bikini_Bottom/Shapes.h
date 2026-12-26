@@ -16,6 +16,11 @@ namespace Shapes
 
 	// Same, but for any 4 corners (x, z) - used by the roads.
 	void DrawGroundQuad(const float corners[4][2], float y, float tileSize);
+
+	// [ADDED] reusable 3D shapes, bottom at Y = 0 (sphere is centred). They set normals + texture coords.
+	void DrawBox3D(float width, float height, float depth);
+	void DrawCylinder(float bottomRadius, float topRadius, float height, int slices);
+	void DrawSphere(float radius, int slices);
 }
 
 #endif

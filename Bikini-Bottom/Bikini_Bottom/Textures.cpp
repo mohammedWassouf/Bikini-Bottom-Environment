@@ -7,6 +7,10 @@ void TextureLibrary::LoadAll()
 	LoadOrBuild(sand, "sand", PATTERN_SAND);
 	LoadOrBuild(road, "road", PATTERN_COBBLE);
 	LoadOrBuild(yard, "yard", PATTERN_YARD);
+
+	// [ADDED] sea port (a plain colour is used if the file is missing)
+	if (!TryLoad(darkWood, "darkWood")) darkWood.BuildColorTexture(120, 78, 45);
+	if (!TryLoad(sea, "water"));          // sea.BuildColorTexture(0, 0, 0);
 }
 
 bool TextureLibrary::TryLoad(GLTexture& tex, const char* baseName)
