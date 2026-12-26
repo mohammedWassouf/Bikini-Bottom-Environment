@@ -77,6 +77,7 @@
     <ClCompile Include="KrustyKrabExterior.cpp" />
     <ClCompile Include="KrabGeometry.cpp" />
     <ClCompile Include="Lot.cpp" />
+    <ClCompile Include="Port.cpp" />
     <ClCompile Include="Road.cpp" />
     <ClCompile Include="Scene.cpp" />
     <ClCompile Include="SeaFloor.cpp" />
@@ -99,6 +100,7 @@
     <ClInclude Include="KrabGeometry.h" />
     <ClInclude Include="KrustyKrab.h" />
     <ClInclude Include="Lot.h" />
+    <ClInclude Include="Port.h" />
     <ClInclude Include="Road.h" />
     <ClInclude Include="Scene.h" />
     <ClInclude Include="SeaFloor.h" />
@@ -109,6 +111,7 @@
     <ClInclude Include="WorldConfig.h" />
   </ItemGroup>
   <ItemGroup>
+    <Image Include="assets\textures\darkWood.bmp" />
     <Image Include="assets\textures\road.bmp" />
     <Image Include="assets\textures\sand.bmp" />
     <Image Include="assets\textures\yard.bmp" />

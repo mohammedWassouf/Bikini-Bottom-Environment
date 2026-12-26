@@ -29,6 +29,10 @@ public:
 	GLTexture road;		// roads and walkways   (road.bmp)
 	GLTexture yard;		// the pad around a house plot (yard.bmp)
 
+	// ----- [ADDED] Sea port textures -----
+	GLTexture darkWood;	// dock and boats (darkWood.bmp)
+	GLTexture sea;		// sea waves      (sea.bmp)
+
 private:
 	enum Pattern { PATTERN_SAND, PATTERN_COBBLE, PATTERN_YARD };
 

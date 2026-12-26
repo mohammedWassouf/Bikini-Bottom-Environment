@@ -21,6 +21,7 @@
 #include "Lot.h"
 #include "Textures.h"
 #include "KrustyKrab.h"
+#include "Port.h"		// [ADDED]
 
 class Scene
 {
@@ -50,6 +51,8 @@ private:
 
 	// Restaurant - stage 1: local scaffold.
 	KrustyKrab     krustyKrab;
+
+	Port           port;		// [ADDED]
 
 	// ----- debug switch -----
 	bool showPortZone;							// P key: orange area reserved for the sea port
