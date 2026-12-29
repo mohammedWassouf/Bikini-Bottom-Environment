@@ -30,7 +30,8 @@ namespace World
 	const float GROUND_HALF_SIZE = 460.0f;	// the sand is MUCH bigger so you never see its edge
 	const float FLOOR_Y          = 0.0f;	// height of the sand
 	const float SURFACE_Y        = 70.0f;	// height of the water surface (the "sky")
-
+	const float ROCKET_PAD_X = -68.0f;
+	const float ROCKET_PAD_Z = -19.0f;
 	// ----- Projection -----
 	const float FIELD_OF_VIEW = 60.0f;
 	const float NEAR_PLANE    = 0.5f;

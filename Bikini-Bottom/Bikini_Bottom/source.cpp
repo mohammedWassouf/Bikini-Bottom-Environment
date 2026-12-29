@@ -12,74 +12,63 @@
 //#include <gl\glaux.h>		// Header File For The Glaux Library
 #include <cmath>
 
-// [ADDED] our environment classes (Bikini Bottom step 1)
 #include "Input.h"
 #include "Scene.h"
 #include "WorldConfig.h"
+#include "Home1.h"
 
 #pragma comment(lib, "opengl32.lib") // to link OpenGL
 #pragma comment(lib, "glu32.lib")    // to link GLU
-#pragma comment(lib, "glaux.lib") // to link GLAUX
+#pragma comment(lib, "glaux.lib")    // to link GLAUX
 
 HDC			hDC = NULL;		// Private GDI Device Context
 HGLRC		hRC = NULL;		// Permanent Rendering Context
-HWND		hWnd = NULL;		// Holds Our Window Handle
+HWND		hWnd = NULL;	// Holds Our Window Handle
 HINSTANCE	hInstance;		// Holds The Instance Of The Application
 
 bool	keys[256];			// Array Used For The Keyboard Routine
-bool	active = TRUE;		// Window Active Flag Set To TRUE By Default
-bool	fullscreen = TRUE;	// Fullscreen Flag Set To Fullscreen Mode By Default
+bool	active = TRUE;		// Window Active Flag
+bool	fullscreen = TRUE;	// Fullscreen Flag
 
-// [ADDED] keyboard/mouse helper, the whole world, and the time of the last frame
 Input	input;
 Scene	scene;
 DWORD	lastTime = 0;
 
-LRESULT	CALLBACK WndProc(HWND, UINT, WPARAM, LPARAM);	// Declaration For WndProc
+LRESULT	CALLBACK WndProc(HWND, UINT, WPARAM, LPARAM);
 
 GLvoid ReSizeGLScene(GLsizei width, GLsizei height)		// Resize And Initialize The GL Window
 {
-	if (height == 0)										// Prevent A Divide By Zero By
-	{
-		height = 1;										// Making Height Equal One
-	}
+	if (height == 0) height = 1;						// Prevent A Divide By Zero
 
-	glViewport(0, 0, width, height);						// Reset The Current Viewport
+	glViewport(0, 0, width, height);
 
-	glMatrixMode(GL_PROJECTION);						// Select The Projection Matrix
-	glLoadIdentity();									// Reset The Projection Matrix
-
-	// Calculate The Aspect Ratio Of The Window
-	// [CHANGED] was: gluPerspective(45.0f, aspect, 0.1f, 100.0f)  - the world is bigger now (see WorldConfig.h)
+	glMatrixMode(GL_PROJECTION);
+	glLoadIdentity();
 	gluPerspective(World::FIELD_OF_VIEW, (GLfloat)width / (GLfloat)height, World::NEAR_PLANE, World::FAR_PLANE);
-	glFrustum(1.0, 1.0, 1.0, 1.0, 1., 100.0);
-	glOrtho(1.0, 1.0, 1.0, 1.0, 1., 100.0);
-	glMatrixMode(GL_MODELVIEW);							// Select The Modelview Matrix
-	glLoadIdentity();									// Reset The Modelview Matrix
+	glMatrixMode(GL_MODELVIEW);
+	glLoadIdentity();
 }
 
 int InitGL(GLvoid)										// All Setup For OpenGL Goes Here
 {
-	glShadeModel(GL_SMOOTH);							// Enable Smooth Shading
-	glClearColor(0.0f, 0.0f, 0.0f, 0.5f);				// Black Background
-	glClearDepth(1.0f);									// Depth Buffer Setup
-	glEnable(GL_DEPTH_TEST);							// Enables Depth Testing
-	glDepthFunc(GL_LEQUAL);								// The Type Of Depth Testing To Do
-	glHint(GL_PERSPECTIVE_CORRECTION_HINT, GL_NICEST);	// Really Nice Perspective Calculations
+	glShadeModel(GL_SMOOTH);
+	glClearColor(0.0f, 0.0f, 0.0f, 0.5f);
+	glClearDepth(1.0f);
+	glEnable(GL_DEPTH_TEST);
+	glDepthFunc(GL_LEQUAL);
+	glHint(GL_PERSPECTIVE_CORRECTION_HINT, GL_NICEST);
 
-	// [ADDED] build the world (textures, lights, roads, plots)
-	scene.Init();
+	scene.Init();										// build the world
 	lastTime = GetTickCount();
 
-	return TRUE;										// Initialization Went OK
+	return TRUE;
 }
 
-
-// [ADDED] Moves the camera etc. Called by the timer, once per frame, before drawing.
+// Moves the camera etc. Called by the timer, once per frame, before drawing.
 void UpdateGLScene(GLvoid)
 {
 	DWORD now = GetTickCount();
-	float dt = (now - lastTime) / 1000.0f;			// seconds since the last frame
+	float dt = (now - lastTime) / 1000.0f;				// seconds since the last frame
 	lastTime = now;
 	if (dt > 0.1f) dt = 0.1f;
 
@@ -87,248 +76,220 @@ void UpdateGLScene(GLvoid)
 
 	if (input.WasPressed(VK_ESCAPE)) PostQuitMessage(0);
 	if (input.WasPressed(VK_TAB))    input.SetMouseLook(hWnd, !input.IsMouseLook());
+	if (input.WasPressed('F'))       toggleHome1Door();	
+
+	updateHome1(dt);									// door
 
 	scene.Update(dt, input);
 	input.EndFrame();
 }
 
-void DrawGLScene(GLvoid)									// Here's Where We Do All The Drawing
+void DrawGLScene(GLvoid)								// Here's Where We Do All The Drawing
 {
+	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+	glLoadIdentity();
 
-	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);	// Clear Screen And Depth Buffer
-	glLoadIdentity();									// Reset The Current Modelview Matrix
-
-	// [ADDED] everything is drawn by the Scene class (see Scene.cpp)
 	scene.Draw();
 
-	glFlush();									//DO NOT REMOVE THIS
+	glFlush();											//DO NOT REMOVE THIS
 	SwapBuffers(hDC);
 }
 
 GLvoid KillGLWindow(GLvoid)								// Properly Kill The Window
 {
-	if (fullscreen)										// Are We In Fullscreen Mode?
+	if (fullscreen)
 	{
-		ChangeDisplaySettings(NULL, 0);					// If So Switch Back To The Desktop
-		ShowCursor(TRUE);								// Show Mouse Pointer
+		ChangeDisplaySettings(NULL, 0);
+		ShowCursor(TRUE);
 	}
 
-	if (hRC)											// Do We Have A Rendering Context?
+	if (hRC)
 	{
-		if (!wglMakeCurrent(NULL, NULL))					// Are We Able To Release The DC And RC Contexts?
-		{
+		if (!wglMakeCurrent(NULL, NULL))
 			MessageBox(NULL, "Release Of DC And RC Failed.", "SHUTDOWN ERROR", MB_OK | MB_ICONINFORMATION);
-		}
 
-		if (!wglDeleteContext(hRC))						// Are We Able To Delete The RC?
-		{
+		if (!wglDeleteContext(hRC))
 			MessageBox(NULL, "Release Rendering Context Failed.", "SHUTDOWN ERROR", MB_OK | MB_ICONINFORMATION);
-		}
-		hRC = NULL;										// Set RC To NULL
+		hRC = NULL;
 	}
 
-	if (hDC && !ReleaseDC(hWnd, hDC))					// Are We Able To Release The DC
+	if (hDC && !ReleaseDC(hWnd, hDC))
 	{
 		MessageBox(NULL, "Release Device Context Failed.", "SHUTDOWN ERROR", MB_OK | MB_ICONINFORMATION);
-		hDC = NULL;										// Set DC To NULL
+		hDC = NULL;
 	}
 
-	if (hWnd && !DestroyWindow(hWnd))					// Are We Able To Destroy The Window?
+	if (hWnd && !DestroyWindow(hWnd))
 	{
 		MessageBox(NULL, "Could Not Release hWnd.", "SHUTDOWN ERROR", MB_OK | MB_ICONINFORMATION);
-		hWnd = NULL;										// Set hWnd To NULL
+		hWnd = NULL;
 	}
 
-	if (!UnregisterClass("OpenGL", hInstance))			// Are We Able To Unregister Class
+	if (!UnregisterClass("OpenGL", hInstance))
 	{
 		MessageBox(NULL, "Could Not Unregister Class.", "SHUTDOWN ERROR", MB_OK | MB_ICONINFORMATION);
-		hInstance = NULL;									// Set hInstance To NULL
+		hInstance = NULL;
 	}
 }
-
-/*	This Code Creates Our OpenGL Window.  Parameters Are:					*
-*	title			- Title To Appear At The Top Of The Window				*
-*	width			- Width Of The GL Window Or Fullscreen Mode				*
-*	height			- Height Of The GL Window Or Fullscreen Mode			*
-*	bits			- Number Of Bits To Use For Color (8/16/24/32)			*
-*	fullscreenflag	- Use Fullscreen Mode (TRUE) Or Windowed Mode (FALSE)	*/
 
 BOOL CreateGLWindow(const char* title, int width, int height, int bits, bool fullscreenflag)
 {
-	GLuint		PixelFormat;			// Holds The Results After Searching For A Match
-	WNDCLASS	wc;						// Windows Class Structure
-	DWORD		dwExStyle;				// Window Extended Style
-	DWORD		dwStyle;				// Window Style
-	RECT		WindowRect;				// Grabs Rectangle Upper Left / Lower Right Values
-	WindowRect.left = (long)0;			// Set Left Value To 0
-	WindowRect.right = (long)width;		// Set Right Value To Requested Width
-	WindowRect.top = (long)0;				// Set Top Value To 0
-	WindowRect.bottom = (long)height;		// Set Bottom Value To Requested Height
+	GLuint		PixelFormat;
+	WNDCLASS	wc;
+	DWORD		dwExStyle;
+	DWORD		dwStyle;
+	RECT		WindowRect;
+	WindowRect.left = (long)0;
+	WindowRect.right = (long)width;
+	WindowRect.top = (long)0;
+	WindowRect.bottom = (long)height;
 
-	fullscreen = fullscreenflag;			// Set The Global Fullscreen Flag
+	fullscreen = fullscreenflag;
 
-	hInstance = GetModuleHandle(NULL);				// Grab An Instance For Our Window
-	wc.style = CS_HREDRAW | CS_VREDRAW | CS_OWNDC;	// Redraw On Size, And Own DC For Window.
-	wc.lpfnWndProc = (WNDPROC)WndProc;					// WndProc Handles Messages
-	wc.cbClsExtra = 0;									// No Extra Window Data
-	wc.cbWndExtra = 0;									// No Extra Window Data
-	wc.hInstance = hInstance;							// Set The Instance
-	wc.hIcon = LoadIcon(NULL, IDI_WINLOGO);			// Load The Default Icon
-	wc.hCursor = LoadCursor(NULL, IDC_ARROW);			// Load The Arrow Pointer
-	wc.hbrBackground = NULL;									// No Background Required For GL
-	wc.lpszMenuName = NULL;									// We Don't Want A Menu
-	wc.lpszClassName = "OpenGL";								// Set The Class Name
+	hInstance = GetModuleHandle(NULL);
+	wc.style = CS_HREDRAW | CS_VREDRAW | CS_OWNDC;
+	wc.lpfnWndProc = (WNDPROC)WndProc;
+	wc.cbClsExtra = 0;
+	wc.cbWndExtra = 0;
+	wc.hInstance = hInstance;
+	wc.hIcon = LoadIcon(NULL, IDI_WINLOGO);
+	wc.hCursor = LoadCursor(NULL, IDC_ARROW);
+	wc.hbrBackground = NULL;
+	wc.lpszMenuName = NULL;
+	wc.lpszClassName = "OpenGL";
 
-	if (!RegisterClass(&wc))									// Attempt To Register The Window Class
+	if (!RegisterClass(&wc))
 	{
 		MessageBox(NULL, "Failed To Register The Window Class.", "ERROR", MB_OK | MB_ICONEXCLAMATION);
-		return FALSE;											// Return FALSE
+		return FALSE;
 	}
 
-	if (fullscreen)												// Attempt Fullscreen Mode?
+	if (fullscreen)
 	{
-		DEVMODE dmScreenSettings;								// Device Mode
-		memset(&dmScreenSettings, 0, sizeof(dmScreenSettings));	// Makes Sure Memory's Cleared
-		dmScreenSettings.dmSize = sizeof(dmScreenSettings);		// Size Of The Devmode Structure
-		dmScreenSettings.dmPelsWidth = width;				// Selected Screen Width
-		dmScreenSettings.dmPelsHeight = height;				// Selected Screen Height
-		dmScreenSettings.dmBitsPerPel = bits;					// Selected Bits Per Pixel
+		DEVMODE dmScreenSettings;
+		memset(&dmScreenSettings, 0, sizeof(dmScreenSettings));
+		dmScreenSettings.dmSize = sizeof(dmScreenSettings);
+		dmScreenSettings.dmPelsWidth = width;
+		dmScreenSettings.dmPelsHeight = height;
+		dmScreenSettings.dmBitsPerPel = bits;
 		dmScreenSettings.dmFields = DM_BITSPERPEL | DM_PELSWIDTH | DM_PELSHEIGHT;
 
-		// Try To Set Selected Mode And Get Results.  NOTE: CDS_FULLSCREEN Gets Rid Of Start Bar.
 		if (ChangeDisplaySettings(&dmScreenSettings, CDS_FULLSCREEN) != DISP_CHANGE_SUCCESSFUL)
 		{
-			// If The Mode Fails, Offer Two Options.  Quit Or Use Windowed Mode.
 			if (MessageBox(NULL, "The Requested Fullscreen Mode Is Not Supported By\nYour Video Card. Use Windowed Mode Instead?", "NeHe GL", MB_YESNO | MB_ICONEXCLAMATION) == IDYES)
 			{
-				fullscreen = FALSE;		// Windowed Mode Selected.  Fullscreen = FALSE
+				fullscreen = FALSE;
 			}
 			else
 			{
-				// Pop Up A Message Box Letting User Know The Program Is Closing.
 				MessageBox(NULL, "Program Will Now Close.", "ERROR", MB_OK | MB_ICONSTOP);
-				return FALSE;									// Return FALSE
+				return FALSE;
 			}
 		}
 	}
 
-	if (fullscreen)												// Are We Still In Fullscreen Mode?
+	if (fullscreen)
 	{
-		dwExStyle = WS_EX_APPWINDOW;								// Window Extended Style
-		dwStyle = WS_POPUP;										// Windows Style
-		ShowCursor(FALSE);										// Hide Mouse Pointer
+		dwExStyle = WS_EX_APPWINDOW;
+		dwStyle = WS_POPUP;
+		ShowCursor(FALSE);
 	}
 	else
 	{
-		dwExStyle = WS_EX_APPWINDOW | WS_EX_WINDOWEDGE;			// Window Extended Style
-		dwStyle = WS_OVERLAPPEDWINDOW;							// Windows Style
+		dwExStyle = WS_EX_APPWINDOW | WS_EX_WINDOWEDGE;
+		dwStyle = WS_OVERLAPPEDWINDOW;
 	}
 
-	AdjustWindowRectEx(&WindowRect, dwStyle, FALSE, dwExStyle);		// Adjust Window To True Requested Size
+	AdjustWindowRectEx(&WindowRect, dwStyle, FALSE, dwExStyle);
 
-	// Create The Window
-	if (!(hWnd = CreateWindowEx(dwExStyle,							// Extended Style For The Window
-		"OpenGL",							// Class Name
-		title,								// Window Title
-		dwStyle |							// Defined Window Style
-		WS_CLIPSIBLINGS |					// Required Window Style
-		WS_CLIPCHILDREN,					// Required Window Style
-		0, 0,								// Window Position
-		WindowRect.right - WindowRect.left,	// Calculate Window Width
-		WindowRect.bottom - WindowRect.top,	// Calculate Window Height
-		NULL,								// No Parent Window
-		NULL,								// No Menu
-		hInstance,							// Instance
-		NULL)))								// Dont Pass Anything To WM_CREATE
+	if (!(hWnd = CreateWindowEx(dwExStyle, "OpenGL", title,
+		dwStyle | WS_CLIPSIBLINGS | WS_CLIPCHILDREN,
+		0, 0,
+		WindowRect.right - WindowRect.left,
+		WindowRect.bottom - WindowRect.top,
+		NULL, NULL, hInstance, NULL)))
 	{
-		KillGLWindow();								// Reset The Display
+		KillGLWindow();
 		MessageBox(NULL, "Window Creation Error.", "ERROR", MB_OK | MB_ICONEXCLAMATION);
-		return FALSE;								// Return FALSE
+		return FALSE;
 	}
 
-	static	PIXELFORMATDESCRIPTOR pfd =				// pfd Tells Windows How We Want Things To Be
+	static	PIXELFORMATDESCRIPTOR pfd =
 	{
-		sizeof(PIXELFORMATDESCRIPTOR),				// Size Of This Pixel Format Descriptor
-		1,											// Version Number
-		PFD_DRAW_TO_WINDOW |						// Format Must Support Window
-		PFD_SUPPORT_OPENGL |						// Format Must Support OpenGL
-		PFD_DOUBLEBUFFER,							// Must Support Double Buffering
-		PFD_TYPE_RGBA,								// Request An RGBA Format
-		bits,										// Select Our Color Depth
-		0, 0, 0, 0, 0, 0,							// Color Bits Ignored
-		0,											// No Alpha Buffer
-		0,											// Shift Bit Ignored
-		0,											// No Accumulation Buffer
-		0, 0, 0, 0,									// Accumulation Bits Ignored
-		24,											// [CHANGED] was 16Bit Z-Buffer: flat roads on the sand flicker with 16 bits
-		0,											// No Stencil Buffer
-		0,											// No Auxiliary Buffer
-		PFD_MAIN_PLANE,								// Main Drawing Layer
-		0,											// Reserved
-		0, 0, 0										// Layer Masks Ignored
+		sizeof(PIXELFORMATDESCRIPTOR),
+		1,
+		PFD_DRAW_TO_WINDOW | PFD_SUPPORT_OPENGL | PFD_DOUBLEBUFFER,
+		PFD_TYPE_RGBA,
+		(BYTE)bits,
+		0, 0, 0, 0, 0, 0,
+		0,
+		0,
+		0,
+		0, 0, 0, 0,
+		24,							// 24 bit Z-Buffer
+		0,
+		0,
+		PFD_MAIN_PLANE,
+		0,
+		0, 0, 0
 	};
 
-	if (!(hDC = GetDC(hWnd)))							// Did We Get A Device Context?
+	if (!(hDC = GetDC(hWnd)))
 	{
-		KillGLWindow();								// Reset The Display
+		KillGLWindow();
 		MessageBox(NULL, "Can't Create A GL Device Context.", "ERROR", MB_OK | MB_ICONEXCLAMATION);
-		return FALSE;								// Return FALSE
+		return FALSE;
 	}
 
-	if (!(PixelFormat = ChoosePixelFormat(hDC, &pfd)))	// Did Windows Find A Matching Pixel Format?
+	if (!(PixelFormat = ChoosePixelFormat(hDC, &pfd)))
 	{
-		KillGLWindow();								// Reset The Display
+		KillGLWindow();
 		MessageBox(NULL, "Can't Find A Suitable PixelFormat.", "ERROR", MB_OK | MB_ICONEXCLAMATION);
-		return FALSE;								// Return FALSE
+		return FALSE;
 	}
 
-	if (!SetPixelFormat(hDC, PixelFormat, &pfd))		// Are We Able To Set The Pixel Format?
+	if (!SetPixelFormat(hDC, PixelFormat, &pfd))
 	{
-		KillGLWindow();								// Reset The Display
+		KillGLWindow();
 		MessageBox(NULL, "Can't Set The PixelFormat.", "ERROR", MB_OK | MB_ICONEXCLAMATION);
-		return FALSE;								// Return FALSE
+		return FALSE;
 	}
 
-	if (!(hRC = wglCreateContext(hDC)))				// Are We Able To Get A Rendering Context?
+	if (!(hRC = wglCreateContext(hDC)))
 	{
-		KillGLWindow();								// Reset The Display
+		KillGLWindow();
 		MessageBox(NULL, "Can't Create A GL Rendering Context.", "ERROR", MB_OK | MB_ICONEXCLAMATION);
-		return FALSE;								// Return FALSE
+		return FALSE;
 	}
 
-	if (!wglMakeCurrent(hDC, hRC))					// Try To Activate The Rendering Context
+	if (!wglMakeCurrent(hDC, hRC))
 	{
-		KillGLWindow();								// Reset The Display
+		KillGLWindow();
 		MessageBox(NULL, "Can't Activate The GL Rendering Context.", "ERROR", MB_OK | MB_ICONEXCLAMATION);
-		return FALSE;								// Return FALSE
+		return FALSE;
 	}
 
-	ShowWindow(hWnd, SW_SHOW);						// Show The Window
-	SetForegroundWindow(hWnd);						// Slightly Higher Priority
-	SetFocus(hWnd);									// Sets Keyboard Focus To The Window
-	ReSizeGLScene(width, height);					// Set Up Our Perspective GL Screen
+	ShowWindow(hWnd, SW_SHOW);
+	SetForegroundWindow(hWnd);
+	SetFocus(hWnd);
+	ReSizeGLScene(width, height);
 
-	if (!InitGL())									// Initialize Our Newly Created GL Window
+	if (!InitGL())
 	{
-		KillGLWindow();								// Reset The Display
+		KillGLWindow();
 		MessageBox(NULL, "Initialization Failed.", "ERROR", MB_OK | MB_ICONEXCLAMATION);
-		return FALSE;								// Return FALSE
+		return FALSE;
 	}
 
-	return TRUE;									// Success
+	return TRUE;
 }
 
-LRESULT CALLBACK WndProc(HWND	hWnd,			// Handle For This Window
-	UINT	uMsg,			// Message For This Window
-	WPARAM	wParam,			// Additional Message Information
-	LPARAM	lParam)			// Additional Message Information
+LRESULT CALLBACK WndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
 	static PAINTSTRUCT ps;
 
-	switch (uMsg)									// Check For Windows Messages
+	switch (uMsg)
 	{
-
-
 	case WM_PAINT:
 		DrawGLScene();
 		BeginPaint(hWnd, &ps);
@@ -336,109 +297,90 @@ LRESULT CALLBACK WndProc(HWND	hWnd,			// Handle For This Window
 		return 0;
 
 	case WM_TIMER:
-		UpdateGLScene();						// [ADDED]
+		UpdateGLScene();
 		DrawGLScene();
 		return 0;
 
-	case WM_ACTIVATE:							// Watch For Window Activate Message
+	case WM_ACTIVATE:
 	{
-		if (!HIWORD(wParam))					// Check Minimization State
+		if (!HIWORD(wParam))
 		{
-			active = TRUE;						// Program Is Active
+			active = TRUE;
 		}
 		else
 		{
-			active = FALSE;						// Program Is No Longer Active
-
-			// [ADDED] let go of the keys and give the mouse back
+			active = FALSE;
 			input.ReleaseAll();
 			input.SetMouseLook(hWnd, false);
 		}
-
-		return 0;								// Return To The Message Loop
+		return 0;
 	}
 
-	case WM_SYSCOMMAND:							// Intercept System Commands
+	case WM_SYSCOMMAND:
 	{
-		switch (wParam)							// Check System Calls
+		switch (wParam)
 		{
-		case SC_SCREENSAVE:					// Screensaver Trying To Start?
-		case SC_MONITORPOWER:				// Monitor Trying To Enter Powersave?
-			return 0;							// Prevent From Happening
+		case SC_SCREENSAVE:
+		case SC_MONITORPOWER:
+			return 0;
 		}
-		break;									// Exit
+		break;
 	}
 
-	case WM_CLOSE:								// Did We Receive A Close Message?
+	case WM_CLOSE:
 	{
-		PostQuitMessage(0);						// Send A Quit Message
-		return 0;								// Jump Back
+		PostQuitMessage(0);
+		return 0;
 	}
 
-	case WM_KEYDOWN:							// Is A Key Being Held Down?
+	case WM_KEYDOWN:
 	{
-		keys[wParam] = TRUE;					// If So, Mark It As TRUE
-		input.KeyDown((int)wParam);				// [ADDED]
-		return 0;								// Jump Back
+		keys[wParam] = TRUE;
+		input.KeyDown((int)wParam);
+		return 0;
 	}
 
-	case WM_KEYUP:								// Has A Key Been Released?
+	case WM_KEYUP:
 	{
-		keys[wParam] = FALSE;					// If So, Mark It As FALSE
-		input.KeyUp((int)wParam);				// [ADDED]
-		return 0;								// Jump Back
+		keys[wParam] = FALSE;
+		input.KeyUp((int)wParam);
+		return 0;
 	}
 
-	// [ADDED] click inside the window = start looking around with the mouse
-	case WM_LBUTTONDOWN:
+	case WM_LBUTTONDOWN:			// click = start looking around with the mouse
 	{
 		input.SetMouseLook(hWnd, true);
 		return 0;
 	}
 
-	// [ADDED] mouse wheel = change the flying speed
-	case WM_MOUSEWHEEL:
+	case WM_MOUSEWHEEL:				// mouse wheel = change the flying speed
 	{
 		input.MouseWheel(GET_WHEEL_DELTA_WPARAM(wParam) / WHEEL_DELTA);
 		return 0;
 	}
 
-	case WM_SIZE:								// Resize The OpenGL Window
+	case WM_SIZE:
 	{
-		ReSizeGLScene(LOWORD(lParam), HIWORD(lParam));  // LoWord=Width, HiWord=Height
-		return 0;								// Jump Back
+		ReSizeGLScene(LOWORD(lParam), HIWORD(lParam));
+		return 0;
 	}
 	}
 
-	// Pass All Unhandled Messages To DefWindowProc
 	return DefWindowProc(hWnd, uMsg, wParam, lParam);
 }
 
-int WINAPI WinMain(HINSTANCE	hInstance,			// Instance
-	HINSTANCE	hPrevInstance,		// Previous Instance
-	LPSTR		lpCmdLine,			// Command Line Parameters
-	int			nCmdShow)			// Window Show State
+int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int nCmdShow)
 {
-	MSG		msg;									// Windows Message Structure
-	BOOL	done = FALSE;								// Bool Variable To Exit Loop
+	MSG msg;
 
-	// Ask The User Which Screen Mode They Prefer
-	//if (MessageBox(NULL,"Would You Like To Run In Fullscreen Mode?", "Start FullScreen?",MB_YESNO|MB_ICONQUESTION)==IDNO)
-	{
-		fullscreen = FALSE;							// Windowed Mode
-	}
+	fullscreen = FALSE;				// Windowed Mode
 
-	// Create Our OpenGL Window
-	// [CHANGED] was: CreateGLWindow("test 2 ", 640, 480, 16, fullscreen)
 	if (!CreateGLWindow("Bikini Bottom", 1280, 720, 32, fullscreen))
 	{
-		return 0;									// Quit If Window Was Not Created
+		return 0;
 	}
 
-
-	//Set drawing timer to 20 frame per second
-	// [CHANGED] 50 -> 16 ms (about 60 frames per second) so the camera moves smoothly
-	UINT timer = SetTimer(hWnd, 0, 16, (TIMERPROC)NULL);
+	SetTimer(hWnd, 0, 16, (TIMERPROC)NULL);	// about 60 frames per second
 
 	while (GetMessage(&msg, NULL, 0, 0))
 	{
@@ -447,5 +389,4 @@ int WINAPI WinMain(HINSTANCE	hInstance,			// Instance
 	}
 
 	return 0;
-
 }
