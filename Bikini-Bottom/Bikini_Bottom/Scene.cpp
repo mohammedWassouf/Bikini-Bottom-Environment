@@ -32,6 +32,8 @@ void Scene::Update(float dt, const Input& input)
 	water.Update(dt);
 	port.Update(dt);			// [ADDED]
 	port.Collide(camera.x, camera.y, camera.z);	// [ADDED] after everything moved
+	park.Update(dt, camera.x, camera.y, camera.z);
+	park.Collide(camera.x, camera.y, camera.z);
 	if (input.WasPressed('P')) showPortZone = !showPortZone;
 }
 
@@ -69,6 +71,7 @@ void Scene::Draw()
 	DrawBuildings();
 	DrawProps();
 	port.DrawWater(textures);	// [ADDED] transparent, so after opaque objects
+	park.DrawTransparent();
 
 	// Draw glass after every opaque object, with depth testing still enabled.
 	Lot* restaurantLot = town.Find(LotName::KrustyKrab);
@@ -91,6 +94,8 @@ void Scene::Draw()
 // Load your models and textures here. This runs once at start-up.
 void Scene::LoadAssets()
 {
+	park.Build();
+
 	// EXAMPLE:
 	//     pineapple.Load(MODEL_DIR "pineapple.3ds");        // Model_3DS member in Scene.h
 	//     textures.TryLoad(pineappleTexture, "pineapple");   // GLTexture member in TextureLibrary
@@ -120,4 +125,5 @@ void Scene::DrawBuildings()
 void Scene::DrawProps()
 {
 	port.DrawOpaque(textures);	// [ADDED]
+	park.DrawOpaque(textures);
 }
