@@ -22,6 +22,7 @@
 #include "Textures.h"
 #include "KrustyKrab.h"
 #include "Port.h"		// [ADDED]
+#include "AmusementPark.h"
 
 class Scene
 {
@@ -53,6 +54,7 @@ private:
 	KrustyKrab     krustyKrab;
 
 	Port           port;		// [ADDED]
+	AmusementPark  park;
 
 	// ----- debug switch -----
 	bool showPortZone;							// P key: orange area reserved for the sea port
