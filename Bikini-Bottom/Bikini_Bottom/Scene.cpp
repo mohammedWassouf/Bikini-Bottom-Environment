@@ -1,7 +1,20 @@
-#include "Common.h"
+﻿#include "Common.h"
 #include "Scene.h"
 #include "WorldConfig.h"
 #include "KrabCollision.h"
+#include "Home1.h"
+
+// إعدادات بيت شفيق داخل قطعة الأرض تبعه
+static Home1Config SquidwardHomeConfig()
+{
+	Home1Config config;
+	config.centerX = 0.0f;		// نص قطعة الأرض
+	config.centerZ = 0.0f;
+	config.baseY = 0.05f;
+	config.yawDegrees = 0.0f;	// الباب باتجاه الطريق
+	config.scale = 0.05f;		// تصغير البيت ليناسب العالم
+	return config;
+}
 
 Scene::Scene()
 {
@@ -29,11 +42,30 @@ void Scene::Update(float dt, const Input& input)
 	Lot* restaurantLot = town.Find(LotName::KrustyKrab);
 	if (restaurantLot != NULL)
 		krustyKrab.Update(dt, input, *restaurantLot, camera, oldX, oldY, oldZ);
+
+	// منع اختراق حيطان بيت شفيق
+	Lot* squidLot = town.Find(LotName::Squidward);
+	if (squidLot != NULL && camera.y < 27.0f)
+	{
+		KrabCollision::Point before = KrabCollision::WorldToLocal(*squidLot,
+			KrabCollision::Point(oldX, oldY, oldZ));
+		KrabCollision::Point after = KrabCollision::WorldToLocal(*squidLot,
+			KrabCollision::Point(camera.x, camera.y, camera.z));
+		if (!home1CanMove(before.x, before.z, after.x, after.z, SquidwardHomeConfig()))
+		{
+			camera.x = oldX;
+			camera.z = oldZ;
+		}
+	}
+
 	water.Update(dt);
 	port.Update(dt);			// [ADDED]
 	port.Collide(camera.x, camera.y, camera.z);	// [ADDED] after everything moved
 	park.Update(dt, camera.x, camera.y, camera.z);
 	park.Collide(camera.x, camera.y, camera.z);
+	if (input.WasPressed('R')) rocket.Launch();
+	rocket.Update(dt);
+
 	if (input.WasPressed('P')) showPortZone = !showPortZone;
 }
 
@@ -60,12 +92,12 @@ void Scene::Draw()
 	// ----- 4) flat things lying on the sand (the offset stops them flickering) -----
 	glEnable(GL_POLYGON_OFFSET_FILL);
 	glPolygonOffset(-1.0f, -1.0f);
-		roads.DrawSurfaces(textures);
-		town.DrawGrounds(textures);
-		roads.DrawMarkings();
+	roads.DrawSurfaces(textures);
+	town.DrawGrounds(textures);
+	roads.DrawMarkings();
 	glDisable(GL_POLYGON_OFFSET_FILL);
 
-	// ----- 5) things standing on the sand (the houses will go here later) -----
+	// ----- 5) things standing on the sand -----
 	if (showPortZone)     town.DrawPortZoneMarker();
 
 	DrawBuildings();
@@ -95,23 +127,27 @@ void Scene::Draw()
 void Scene::LoadAssets()
 {
 	park.Build();
-
-	// EXAMPLE:
-	//     pineapple.Load(MODEL_DIR "pineapple.3ds");        // Model_3DS member in Scene.h
-	//     textures.TryLoad(pineappleTexture, "pineapple");   // GLTexture member in TextureLibrary
 }
 
 // Draw the buildings. Each building goes on its own lot (see Lot.h).
 void Scene::DrawBuildings()
 {
-	// EXAMPLE (SpongeBob's house):
-	//
-	//     Lot* lot = town.Find(LotName::SpongeBob);
-	//     lot->BeginLocalSpace();            // (0,0,0) = middle of the plot, +Z = towards the road
-	//         pineapple.Draw();
-	//     lot->EndLocalSpace();
+	Lot* squidLot = town.Find(LotName::Squidward);
+	if (squidLot != NULL)
+	{
+		squidLot->BeginLocalSpace();
+		drawHome1(SquidwardHomeConfig());
+		squidLot->EndLocalSpace();
+	}
 
-	// Krusty Krab: reuse the existing reserved plot and its rotation.
+	Lot* rockLot = town.Find(LotName::Patrick);
+	if (rockLot != NULL)
+	{
+		rockLot->BeginLocalSpace();
+		rockHouse.Draw();
+		rockLot->EndLocalSpace();
+	}
+
 	Lot* restaurantLot = town.Find(LotName::KrustyKrab);
 	if (restaurantLot != NULL)
 	{
@@ -126,4 +162,5 @@ void Scene::DrawProps()
 {
 	port.DrawOpaque(textures);	// [ADDED]
 	park.DrawOpaque(textures);
+	rocket.Draw();
 }
